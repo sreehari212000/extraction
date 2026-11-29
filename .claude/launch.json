@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "contract-extractor-api",
+      "runtimeExecutable": "/home/sreehari/coding/python/extraction/.venv/bin/uvicorn",
+      "runtimeArgs": ["contract_extractor.api:app", "--host", "127.0.0.1", "--port", "8000"],
+      "port": 8000
+    }
+  ]
+}

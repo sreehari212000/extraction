@@ -1,0 +1,264 @@
+# Taxonomy of contract features relevant to IFRS 9 embedded-derivative assessment.
+#
+# kind: embedded_derivative -> clause is a candidate embedded derivative feature
+# kind: host                -> clause describes the host contract (needed for the
+#                              "closely related" test), kept as context
+#
+# Each term has a weight. `keywords` are matched case-insensitively on word
+# boundaries; `patterns` are Python regular expressions (case-insensitive).
+# A clause's score per category = sum(weight * min(count, 3)).
+
+categories:
+  conversion_equity:
+    kind: embedded_derivative
+    label: Conversion / equity-linked feature
+    description: Holder or issuer can convert or exchange the instrument into shares or other equity; payments linked to share price.
+    keywords:
+      - {term: conversion price, weight: 3}
+      - {term: conversion ratio, weight: 3}
+      - {term: conversion rate, weight: 3}
+      - {term: conversion right, weight: 3}
+      - {term: conversion notice, weight: 2}
+      - {term: exchangeable, weight: 2}
+      - {term: convertible, weight: 2}
+      - {term: warrant, weight: 2}
+      - {term: share price, weight: 2}
+      - {term: ordinary shares, weight: 1}
+      - {term: equity securities, weight: 1}
+    patterns:
+      - {term: "convert(ed|ible)? into", pattern: "\\bconvert(?:ed|ible)?\\s+(?:all\\s+or\\s+(?:any\\s+)?part\\s+of\\s+[^.]{0,60}?\\s+)?into\\b", weight: 3}
+      - {term: "right to convert", pattern: "\\bright\\s+to\\s+convert\\b", weight: 3}
+
+  issuer_call_prepayment:
+    kind: embedded_derivative
+    label: Call / prepayment / early redemption option
+    description: Issuer or borrower may repay, redeem or call the instrument before maturity, possibly at a premium.
+    keywords:
+      - {term: prepayment, weight: 2}
+      - {term: prepay, weight: 2}
+      - {term: voluntary prepayment, weight: 3}
+      - {term: early redemption, weight: 3}
+      - {term: optional redemption, weight: 3}
+      - {term: redemption at the option of the issuer, weight: 3}
+      - {term: call option, weight: 3}
+      - {term: callable, weight: 2}
+      - {term: call date, weight: 2}
+      - {term: make-whole, weight: 3}
+      - {term: make whole, weight: 3}
+      - {term: redemption premium, weight: 3}
+      - {term: prepayment premium, weight: 3}
+      - {term: prepayment fee, weight: 2}
+      - {term: break costs, weight: 2}
+      - {term: redeem, weight: 1}
+      - {term: redemption price, weight: 2}
+
+  holder_put:
+    kind: embedded_derivative
+    label: Put / holder redemption option
+    description: Holder or lender may require early repayment or redemption.
+    keywords:
+      - {term: put option, weight: 3}
+      - {term: put right, weight: 3}
+      - {term: put date, weight: 3}
+      - {term: redemption at the option of the holder, weight: 3}
+      - {term: holder put, weight: 3}
+      - {term: change of control, weight: 2}
+    patterns:
+      - {term: "holder may require ... redeem", pattern: "\\b(holder|lender|investor|noteholder)s?\\b[^.]{0,80}\\brequire\\b[^.]{0,80}\\b(redeem|repay|purchase|repurchase)", weight: 3}
+
+  term_extension:
+    kind: embedded_derivative
+    label: Term extension / rollover option
+    description: Option to extend the maturity or roll over the instrument.
+    keywords:
+      - {term: extension option, weight: 3}
+      - {term: extend the maturity, weight: 3}
+      - {term: extended maturity date, weight: 3}
+      - {term: rollover, weight: 2}
+      - {term: roll over, weight: 2}
+      - {term: renewal option, weight: 2}
+    patterns:
+      - {term: "option to extend", pattern: "\\boption\\s+to\\s+(extend|renew)\\b", weight: 3}
+
+  interest_cap_floor:
+    kind: embedded_derivative
+    label: Interest rate cap / floor / collar
+    description: Limits on a floating interest rate (cap, floor, collar), including zero floors.
+    keywords:
+      - {term: interest rate cap, weight: 3}
+      - {term: interest rate floor, weight: 3}
+      - {term: collar, weight: 3}
+      - {term: floor, weight: 2}
+      - {term: cap, weight: 1}
+      - {term: maximum rate, weight: 2}
+      - {term: minimum rate, weight: 2}
+    patterns:
+      - {term: "rate shall not be less than / exceed", pattern: "\\b(rate|margin|coupon|interest)\\b[^.]{0,60}\\b(shall|will)\\s+not\\s+(be\\s+less\\s+than|exceed|be\\s+greater\\s+than)", weight: 3}
+      - {term: "deemed to be zero", pattern: "\\bdeemed\\s+to\\s+be\\s+zero\\b", weight: 3}
+
+  leverage_stepup:
+    kind: embedded_derivative
+    label: Leverage / step-up / ratchet / inverse floater
+    description: Interest that is leveraged, inverse, steps up or ratchets based on events or ratings.
+    keywords:
+      - {term: step-up, weight: 3}
+      - {term: step up, weight: 2}
+      - {term: step-down, weight: 2}
+      - {term: ratchet, weight: 3}
+      - {term: margin ratchet, weight: 3}
+      - {term: inverse floating, weight: 3}
+      - {term: leverage factor, weight: 3}
+      - {term: multiplied by, weight: 1}
+    patterns:
+      - {term: "N times the rate", pattern: "\\b(two|three|four|\\d+(?:\\.\\d+)?)\\s*(times|x)\\s+(the\\s+)?(rate|libor|sofr|euribor|index)", weight: 3}
+
+  index_inflation_linked:
+    kind: embedded_derivative
+    label: Index / inflation / equity-index linkage
+    description: Principal or interest indexed to inflation, an equity or other financial index.
+    keywords:
+      - {term: consumer price index, weight: 3}
+      - {term: retail price index, weight: 3}
+      - {term: cpi, weight: 3}
+      - {term: rpi, weight: 3}
+      - {term: hicp, weight: 3}
+      - {term: inflation, weight: 2}
+      - {term: index-linked, weight: 3}
+      - {term: indexed, weight: 2}
+      - {term: indexation, weight: 3}
+      - {term: index ratio, weight: 3}
+      - {term: s&p 500, weight: 3}
+      - {term: equity index, weight: 3}
+      - {term: reference index, weight: 2}
+
+  commodity_linked:
+    kind: embedded_derivative
+    label: Commodity-linked payments
+    description: Payments or prices linked to commodity prices (oil, gas, gold, metals, agricultural).
+    keywords:
+      - {term: commodity price, weight: 3}
+      - {term: brent, weight: 3}
+      - {term: wti, weight: 3}
+      - {term: henry hub, weight: 3}
+      - {term: lme, weight: 3}
+      - {term: gold price, weight: 3}
+      - {term: price of oil, weight: 3}
+      - {term: crude oil, weight: 2}
+      - {term: natural gas, weight: 1}
+      - {term: platts, weight: 3}
+      - {term: argus, weight: 2}
+
+  foreign_currency:
+    kind: embedded_derivative
+    label: Foreign currency feature
+    description: Payments denominated in or linked to a currency other than the contract/functional currency; FX conversion and dual-currency clauses.
+    keywords:
+      - {term: exchange rate, weight: 3}
+      - {term: rate of exchange, weight: 3}
+      - {term: spot rate, weight: 2}
+      - {term: currency conversion, weight: 3}
+      - {term: dual currency, weight: 3}
+      - {term: currency indemnity, weight: 2}
+      - {term: foreign currency, weight: 2}
+      - {term: currency of payment, weight: 2}
+      - {term: equivalent in, weight: 1}
+    patterns:
+      - {term: "converted into <currency>", pattern: "\\bconver(?:t|ted|sion)\\b[^.]{0,40}\\b(usd|eur|gbp|jpy|chf|inr|aed|us\\s+dollars?|euros?|pounds?\\s+sterling|yen)\\b", weight: 3}
+
+  credit_linked:
+    kind: embedded_derivative
+    label: Credit-linked feature
+    description: Payments contingent on credit events of a reference entity, or credit-rating-linked terms.
+    keywords:
+      - {term: credit event, weight: 3}
+      - {term: reference entity, weight: 3}
+      - {term: reference obligation, weight: 3}
+      - {term: credit-linked, weight: 3}
+      - {term: credit default, weight: 3}
+      - {term: rating downgrade, weight: 2}
+      - {term: credit rating, weight: 1}
+
+  contingent_trigger:
+    kind: embedded_derivative
+    label: Contingent / trigger / barrier payment
+    description: Payments that depend on triggers, barriers, knock-in/knock-out levels or other contingent events.
+    keywords:
+      - {term: knock-in, weight: 3}
+      - {term: knock-out, weight: 3}
+      - {term: barrier, weight: 3}
+      - {term: trigger event, weight: 3}
+      - {term: trigger level, weight: 3}
+      - {term: contingent payment, weight: 3}
+      - {term: contingent consideration, weight: 2}
+      - {term: earn-out, weight: 2}
+      - {term: automatic conversion, weight: 3}
+      - {term: write-down, weight: 2}
+
+  price_adjustment:
+    kind: embedded_derivative
+    label: Price adjustment / indexation in non-financial contracts
+    description: Lease, supply or service prices that adjust with indices, commodity prices, FX or other variables; sales-based rents.
+    keywords:
+      - {term: price adjustment, weight: 2}
+      - {term: price escalation, weight: 3}
+      - {term: escalation clause, weight: 3}
+      - {term: rent review, weight: 2}
+      - {term: indexed rent, weight: 3}
+      - {term: turnover rent, weight: 3}
+      - {term: percentage of sales, weight: 3}
+      - {term: adjusted annually, weight: 2}
+    patterns:
+      - {term: "price ... adjusted by reference to", pattern: "\\b(price|rent|fee|tariff|consideration)s?\\b[^.]{0,80}\\badjusted\\b[^.]{0,60}\\b(by\\s+reference\\s+to|in\\s+line\\s+with|in\\s+accordance\\s+with)", weight: 3}
+
+  # ---- Host contract context -------------------------------------------------
+  host_principal:
+    kind: host
+    label: Principal / notional / facility amount
+    keywords:
+      - {term: principal amount, weight: 3}
+      - {term: aggregate principal, weight: 3}
+      - {term: face value, weight: 2}
+      - {term: notional amount, weight: 3}
+      - {term: nominal amount, weight: 3}
+      - {term: commitment, weight: 1}
+      - {term: facility amount, weight: 3}
+      - {term: issue price, weight: 2}
+
+  host_interest:
+    kind: host
+    label: Interest / coupon / payment terms
+    keywords:
+      - {term: interest rate, weight: 2}
+      - {term: interest period, weight: 2}
+      - {term: interest payment date, weight: 3}
+      - {term: coupon, weight: 2}
+      - {term: margin, weight: 1}
+      - {term: per annum, weight: 2}
+      - {term: sofr, weight: 2}
+      - {term: euribor, weight: 2}
+      - {term: sonia, weight: 2}
+      - {term: libor, weight: 2}
+      - {term: fixed rate, weight: 2}
+      - {term: floating rate, weight: 2}
+
+  host_maturity:
+    kind: host
+    label: Maturity / term / repayment
+    keywords:
+      - {term: maturity date, weight: 3}
+      - {term: final maturity, weight: 3}
+      - {term: termination date, weight: 2}
+      - {term: repayment date, weight: 2}
+      - {term: repayment, weight: 1}
+      - {term: tenor, weight: 2}
+      - {term: lease term, weight: 3}
+
+  host_currency:
+    kind: host
+    label: Contract currency
+    keywords:
+      - {term: denominated in, weight: 3}
+      - {term: base currency, weight: 3}
+      - {term: contract currency, weight: 3}
+      - {term: currency of account, weight: 3}
+      - {term: functional currency, weight: 3}
