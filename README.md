@@ -163,6 +163,137 @@ python tests/sample_loan.py          # regenerates examples/sample_loan.{pdf,doc
 
 ---
 
+## Choosing a mode: `rules`, `hybrid` and `llm_sweep`
+
+The LLM is **optional**. It only works on the embedded-derivative **shortlist**. The full `document`
+(every clause, definition, table, threshold, condition and cross-reference) is built by rules in every
+mode and is never changed by the LLM.
+
+| Setting | LLM called? | What you get | Use it when |
+|---|---|---|---|
+| `mode=rules` | No | `document` + a keyword shortlist, no verdicts | You want the complete contract text, offline, repeatable, free. Also fine as the input to your own agent |
+| `mode=hybrid` (default) | Yes, on shortlisted clauses | Same, plus an `llm_assessment` on each shortlisted clause. False positives move to `rejected_by_llm` | You want a cleaner shortlist (higher **precision**) with a rationale and extracted terms for each clause |
+| `mode=hybrid` + `llm_sweep=true` | Yes, on shortlisted **and** weak-signal clauses | Same as hybrid, and the LLM can promote weak-signal clauses it judges relevant (higher **recall**) | Unusual wording, or you can't afford to miss a feature. Costs more |
+
+### Which clauses are sent to the LLM
+
+Each clause gets a keyword score. `min_score` (default `3`) is the cut-off.
+
+| Clause score | `hybrid` | `hybrid` + `llm_sweep` | `rules` |
+|---|---|---|---|
+| at or above `min_score` | sent | sent | not sent (kept as candidate) |
+| above 0, below `min_score` | not sent | **sent**; kept only if the LLM says it is relevant | not sent |
+| 0 (no keyword matched) | not sent | not sent | not sent |
+| definitions sections | not sent | not sent | not sent |
+
+So the LLM **filters** the strong candidates (precision). `llm_sweep` lets it also **rescue** weak ones
+(recall). A clause that matches no keyword at all is never sent, even with the sweep.
+
+### How to turn it on
+
+**1. Configure Azure OpenAI** (needed for `hybrid` and `llm_sweep`; skip for `rules`).
+
+```bash
+cp .env.example .env
+```
+
+Fill in these three values in `.env` (details in [Azure OpenAI setup](#azure-openai-setup)):
+
+```
+AZURE_OPENAI_API_KEY=...
+AZURE_OPENAI_ENDPOINT=https://<resource-name>.openai.azure.com/
+AZURE_OPENAI_DEPLOYMENT=<your deployment name>
+```
+
+The deployment name is the name you gave the deployment in Azure, not the model name. Use a chat model
+that supports structured outputs, such as `gpt-4o` (2024-08-06 or later) or `gpt-4.1`.
+
+**2. Start (or restart) the server.** Changes to `.env` only apply after a restart.
+
+```bash
+source .venv/bin/activate
+uvicorn contract_extractor.api:app --host 0.0.0.0 --port 8000
+```
+
+**3. Check that Azure is picked up.**
+
+```bash
+curl http://localhost:8000/health      # "azure_openai_configured": true
+```
+
+**4. Send the request.** `hybrid` is the default, so it needs no extra field. Add `llm_sweep=true` for
+the sweep:
+
+```bash
+curl -X POST http://localhost:8000/extract -F "file=@loan.pdf"                      # hybrid
+curl -X POST http://localhost:8000/extract -F "file=@loan.pdf" -F llm_sweep=true    # hybrid + sweep
+```
+
+Or in the browser: open http://localhost:8000/docs, choose `POST /extract`, click **Try it out**, set
+`mode` to `hybrid` and `llm_sweep` to `true`, pick a file and press **Execute**.
+
+**5. Confirm it worked.** In the response:
+
+- `model` shows your deployment name (it is `null` if the LLM was not used).
+- `warnings` is empty. `Azure OpenAI is not configured (missing: ...)` means a variable is missing or the
+  server was not restarted.
+- Shortlisted clauses have a non-null `llm_assessment`.
+
+### Examples
+
+```bash
+# 1. Rules only: no Azure needed
+curl -X POST http://localhost:8000/extract -F "file=@loan.pdf" -F mode=rules
+
+# 2. Hybrid (the default): rules shortlist, then the LLM confirms, tags and explains
+curl -X POST http://localhost:8000/extract -F "file=@loan.pdf"
+
+# 3. Hybrid with the sweep: also let the LLM review weak-signal clauses
+curl -X POST http://localhost:8000/extract -F "file=@loan.pdf" -F llm_sweep=true
+
+# 4. Sweep, with a lower threshold and smaller batches (more clauses reach the LLM)
+curl -X POST http://localhost:8000/extract -F "file=@loan.pdf" \
+     -F llm_sweep=true -F min_score=2 -F batch_size=10
+```
+
+From Python, without the API:
+
+```python
+from contract_extractor import extract
+
+r = extract("loan.pdf", mode="rules")                    # offline
+r = extract("loan.pdf", mode="hybrid")                   # needs the Azure variables in .env
+r = extract("loan.pdf", mode="hybrid", llm_sweep=True)   # LLM also reviews weak-signal clauses
+```
+
+Hybrid and the sweep need the Azure variables from [Azure OpenAI setup](#azure-openai-setup). Without
+them the request still succeeds with the rules-only result and a warning in `warnings`.
+
+### What changes in the response
+
+- **`llm_assessment`** on each shortlisted clause: `is_relevant`, `categories`, `confidence`, `rationale`
+  and `extracted_terms`. It is `null` in `rules` mode, and for clauses whose LLM batch failed.
+- **`rejected_by_llm`**: shortlisted clauses the LLM judged not relevant. They are kept for audit, so
+  you can check the LLM didn't wrongly discard something.
+- **`embedded_derivative_candidates`**: with the sweep, weak-signal clauses the LLM confirms are added here.
+- **`model`**: the deployment used. `null` in `rules` mode.
+- **`warnings`**: Azure not configured, a failed batch, or clauses the LLM returned no verdict for.
+
+### Which one should I use?
+
+- **Just need the contract content for your own agent or database:** `rules`. The LLM adds nothing to
+  `document`.
+- **Want a shortlist a person can review quickly:** `hybrid`.
+- **Missing a feature is worse than paying for extra tokens:** `hybrid` + `llm_sweep`, and consider
+  lowering `min_score` to `2`.
+- **Responses cut off or content-filter warnings:** lower `batch_size`.
+
+Cost and latency grow with the number of clauses sent. A higher `min_score` sends fewer, `llm_sweep` and a
+lower `min_score` send more. Compare a `rules` run and a `hybrid` + `llm_sweep` run on one of your own
+agreements to see what the sweep adds before relying on it.
+
+---
+
 ## How the LLM is used (plain-English guide for backend engineers)
 
 You don't need any AI background to work on this part. Treat the LLM as **a remote API that takes JSON
